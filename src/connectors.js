@@ -34,18 +34,19 @@ const githubCreateIssue = (repo, title, body) =>
   call('github', `/repos/${repo}/issues`, { method: 'POST', body: JSON.stringify({ title, body }) }).then(r => r.body);
 
 // --- Pinecone (integrated-embedding index, text in / text out) ---
-const PINECONE_INDEX = process.env.PINECONE_INDEX || 'garapan-hunter-memory';
-const pineconeHeaders = { 'x-pinecone-api-version': '2025-10' };
+const PINECONE_INDEX = process.env.PINECONE_INDEX || 'garapan-memory-docs';
+const pineconeHeaders = { 'x-pinecone-api-version': '2026-10' };
 const pineconeIndexes = () => call('pinecone', '/indexes', { headers: pineconeHeaders }).then(r => r.body);
 async function pineconeUpsert(records, namespace = 'demo') {
   // Data-plane via gateway index path (see connector usage snippet).
-  return call('pinecone', `/indexes/${PINECONE_INDEX}/namespaces/${namespace}/records/upsert`,
-    { method: 'POST', headers: pineconeHeaders, body: records.map(r => JSON.stringify(r)).join('\n') }).then(r => r.body);
+  const documents = records.map(r => ({ _id: r._id, body: r.body || r.chunk_text, kind: r.kind, url: r.url }));
+  return call('pinecone', `/indexes/${PINECONE_INDEX}/namespaces/${namespace}/documents/upsert`,
+    { method: 'POST', headers: pineconeHeaders, body: JSON.stringify({ documents }) }).then(r => r.body);
 }
 async function pineconeSearch(text, namespace = 'demo', topK = 5) {
-  return call('pinecone', `/indexes/${PINECONE_INDEX}/namespaces/${namespace}/records/search`,
+  return call('pinecone', `/indexes/${PINECONE_INDEX}/namespaces/${namespace}/documents/search`,
     { method: 'POST', headers: pineconeHeaders,
-      body: JSON.stringify({ query: { inputs: { text }, top_k: topK }, fields: ['chunk_text', 'kind', 'url'] }) }).then(r => r.body);
+      body: JSON.stringify({ score_by: [{ fields: ['body'], query: text, type: 'embed' }], top_k: topK }) }).then(r => r.body);
 }
 
 // --- Tavily via its hosted MCP connector ---

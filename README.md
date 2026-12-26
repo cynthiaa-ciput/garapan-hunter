@@ -6,7 +6,7 @@ that actually fit their skills, schedule, and eligibility.
 
 ## What it does
 - Remembers skills, interests, constraints, saved opportunities, and rejections
-  with **Pinecone** (integrated-embedding index `garapan-hunter-memory`).
+  with **Pinecone** (integrated-embedding index `garapan-memory-docs`).
 - Searches official opportunity pages with **Tavily** (hosted MCP connector).
 - Scores each opportunity with a transparent deterministic rubric
   (fit 30, prize 25, deadline 15, eligibility 15, source 10, novelty 5).
