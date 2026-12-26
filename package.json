@@ -1,0 +1,1 @@
+{"name":"garapan-hunter","version":"0.1.0","private":true,"description":"Personal agent on a Fly.io Sprite that hunts hackathons and bounties fitting an Indonesian developer","type":"commonjs","engines":{"node":">=22"},"scripts":{"start":"node src/server.js","test":"node --test"}}

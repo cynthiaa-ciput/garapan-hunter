@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Garapan Hunter 🎄</title><style>
+body{font-family:Georgia,serif;margin:0;background:#7a1220;color:#fff8e7}
+header{background:repeating-linear-gradient(45deg,#0b5d34 0 28px,#a31621 28px 56px,#f4d35e 56px 64px);padding:28px 20px;text-align:center;border-bottom:8px dotted #f4d35e}
+h1{font-size:2.6rem;margin:0;text-shadow:3px 3px #0b5d34;transform:rotate(-1deg)}
+main{max-width:980px;margin:auto;padding:20px;display:grid;gap:18px}
+.card{background:#fff8e7;color:#332211;border:4px dashed #0b5d34;border-radius:18px;padding:18px;box-shadow:6px 6px 0 #f4d35e}
+button{background:#a31621;color:#fff;border:3px solid #f4d35e;border-radius:999px;padding:10px 18px;font-weight:bold;cursor:pointer}
+button.alt{background:#0b5d34} input{width:100%;padding:9px;margin:4px 0 10px;border:2px solid #0b5d34;border-radius:8px;box-sizing:border-box}
+.opp{border-top:2px dotted #a31621;padding:12px 0}.score{font-size:1.6rem;color:#a31621;font-weight:bold}
+small{opacity:.8} .lights{font-size:1.4rem;letter-spacing:8px}
+</style></head><body>
+<header><div class="lights">🔴🟢🟡🔵🔴🟢🟡</div><h1>🎄 Garapan Hunter 🧦</h1>
+<p>My personal agent lives on a Fly.io Sprite. Pinecone remembers, Tavily hunts, GitHub plans.</p></header>
+<main>
+<section class="card"><h2>🧑‍💻 My profile (remembered)</h2>
+<label>Skills (comma separated)<input id="skills"></label>
+<label>Interests<input id="interests"></label>
+<label>GitHub repo for plans<input id="repo"></label>
+<button onclick="saveProfile()">Save profile to memory</button> <span id="pmsg"></span></section>
+<section class="card"><h2>🔎 Hunt</h2><p>Search official hackathon &amp; bounty pages that fit me, score them transparently.</p>
+<button onclick="hunt()" id="huntbtn">🎅 Hunt now</button> <span id="hmsg"></span><div id="results"></div></section>
+<section class="card"><h2>🔌 Connector health</h2><pre id="health">checking…</pre></section>
+<section class="card"><h2>🧠 Memory log</h2><div id="memory"></div></section>
+</main><script>
+const $=id=>document.getElementById(id);
+async function load(){const p=await(await fetch('/api/profile')).json();
+ $('skills').value=(p.skills||[]).join(', ');$('interests').value=(p.interests||[]).join(', ');$('repo').value=p.repo||'';
+ $('health').textContent=JSON.stringify(await(await fetch('/api/connectors')).json(),null,2);
+ render(await(await fetch('/api/opportunities')).json());
+ const mem=await(await fetch('/api/memory')).json();
+ $('memory').innerHTML=mem.map(m=>`<p><b>${m.kind}</b> <small>${m.created_at}</small><br>${m.text}</p>`).join('')||'<p>No memories yet.</p>';}
+async function saveProfile(){const p={name:'Ciput',country:'Indonesia',hoursPerWeek:10,avoid:['paid entry'],
+ skills:$('skills').value.split(',').map(s=>s.trim()).filter(Boolean),
+ interests:$('interests').value.split(',').map(s=>s.trim()).filter(Boolean),repo:$('repo').value.trim()};
+ const r=await(await fetch('/api/profile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)})).json();
+ $('pmsg').textContent='Saved. Memory: '+r.memory; load();}
+function render(list){$('results').innerHTML=list.map(o=>`<div class="opp"><span class="score">${o.score}</span>
+ <a href="${o.url}" target="_blank" rel="noopener"><b>${o.title}</b></a> <small>[${o.status}]</small>
+ <p>${(o.summary||'').slice(0,280)}</p><small>score parts: ${JSON.stringify(o.parts)}</small><br>
+ <button class="alt" onclick="act(${o.id},'save')">Save</button>
+ <button onclick="act(${o.id},'reject')">Reject</button>
+ <button onclick="act(${o.id},'plan')">Create GitHub plan</button>
+ ${o.issue_url?`<a href="${o.issue_url}" target="_blank">issue ↗</a>`:''}</div>`).join('')||'<p>No hunts yet. Press Hunt now!</p>';}
+async function hunt(){$('huntbtn').disabled=true;$('hmsg').textContent='Hunting with Tavily…';
+ const r=await(await fetch('/api/hunt',{method:'POST'})).json();
+ $('hmsg').textContent=`Found ${r.found?.length||0}. Pinecone memory: ${r.memory}. ${r.errors?.join('; ')||''}`;
+ $('huntbtn').disabled=false; load();}
+async function act(id,a){const r=await(await fetch(`/api/opportunities/${id}/${a}`,{method:'POST'})).json();
+ if(r.issue_url)window.open(r.issue_url,'_blank'); if(r.error)alert(r.error); load();}
+load();
+</script></body></html>
